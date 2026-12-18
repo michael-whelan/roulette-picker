@@ -93,8 +93,20 @@ export function RouletteForm({
                 />
             </div>
             {options.map((option, index) => (
-                <div key={index} className="option-section">
-                    <div className="name-field">
+                <div key={index} className="option-card">
+                    {options.length > 1 && (
+                        <button
+                            type="button"
+                            className="remove-option"
+                            aria-label={`Remove option ${index + 1}`}
+                            onClick={() => {
+                                handleRemoveField(index);
+                            }}
+                        >
+                            ×
+                        </button>
+                    )}
+                    <div className="field-row">
                         <label htmlFor={`name-${index}`}>
                             Name {index + 1}:
                         </label>
@@ -106,7 +118,7 @@ export function RouletteForm({
                             }
                         />
                     </div>
-                    <div className="image-field">
+                    <div className="field-row">
                         <label htmlFor={`url-${index}`}>
                             Image URL {index + 1}:
                         </label>
@@ -119,23 +131,13 @@ export function RouletteForm({
                                 handleUrlChange(index, event.target.value)
                             }
                         />
-                        {option.imageUrl !== "" &&
-                            !isSecureImageUrl(option.imageUrl) && (
-                                <small className="url-warning">
-                                    Only https:// image URLs are used.
-                                </small>
-                            )}
                     </div>
-                    {options.length > 1 && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                handleRemoveField(index);
-                            }}
-                        >
-                            Remove Option
-                        </button>
-                    )}
+                    {option.imageUrl !== "" &&
+                        !isSecureImageUrl(option.imageUrl) && (
+                            <small className="url-warning">
+                                Only https:// image URLs are used.
+                            </small>
+                        )}
                 </div>
             ))}
             <button

@@ -223,7 +223,7 @@ function App(): JSX.Element {
 
     return (
         <div className={"container"}>
-            <h1>{state.title}</h1>
+            <h1 className={"page-title"}>{state.title}</h1>
             <div className={"panel-container"}>
                 <div className={"panel left"}>
                     <Wheel
@@ -244,7 +244,7 @@ function App(): JSX.Element {
                         }}
                     />
                     <button className="button2" onClick={handleSpinClick}>
-                        SPIN
+                        ▶ Spin
                     </button>
                 </div>
                 <div className={"panel right"}>

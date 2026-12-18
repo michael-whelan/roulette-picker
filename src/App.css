@@ -1,24 +1,60 @@
-.App {
-    text-align: center;
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+    text-align: left;
+}
+
+.page-title {
+    margin: 0 0 24px;
+    font-size: 30px;
+    font-weight: 700;
+    color: #111827;
 }
 
 .panel-container {
     display: flex;
-    justify-content: space-around;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
 }
 
 .panel {
-    display: inline-block;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    padding: 24px;
 }
 
 .left {
-    float: left;
+    flex: 0 0 auto;
+    text-align: center;
 }
+
 .right {
-    float: right;
-    display: block;
-    width: 50%;
+    flex: 1 1 420px;
+    max-width: 560px;
 }
+
+.button2 {
+    display: inline-block;
+    margin-top: 16px;
+    border: none;
+    border-radius: 10px;
+    background: #2979ff;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 12px 36px;
+    cursor: pointer;
+}
+
+.button2:hover {
+    background: #1f63d6;
+}
+
 .confetti {
     margin: auto;
     position: absolute;
@@ -27,6 +63,10 @@
 }
 
 .form-title {
-    margin: 15px auto;
-    width: 50%;
+    margin: 0 0 16px;
+    width: auto;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+    text-align: left;
 }
