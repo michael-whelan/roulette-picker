@@ -1,0 +1,93 @@
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 24, 34, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal-content {
+    position: relative;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    padding: 32px 40px;
+    width: min(420px, calc(100vw - 48px));
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    text-align: center;
+}
+
+.close-button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    padding: 6px;
+}
+
+.close-button:hover {
+    color: #0f172a;
+}
+
+.trophy {
+    font-size: 44px;
+    margin-bottom: 4px;
+}
+
+.modal-heading {
+    margin: 4px 0 0;
+    color: #334155;
+    font-weight: 600;
+}
+
+.winner-name {
+    margin: 2px 0 16px;
+    font-size: 34px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.winner-photo {
+    max-width: 100%;
+    max-height: 240px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.modal-divider {
+    border-top: 1px solid #e2e8f0;
+    margin: 20px 0 14px;
+}
+
+.remove-winner-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    color: #334155;
+    cursor: pointer;
+}
+
+.spin-again-button {
+    margin-top: 16px;
+    border: none;
+    border-radius: 10px;
+    background: #2979ff;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 12px 28px;
+    cursor: pointer;
+}
+
+.spin-again-button:hover {
+    background: #1f63d6;
+}
