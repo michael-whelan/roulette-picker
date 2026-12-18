@@ -24,15 +24,25 @@ export function defaultState(): WheelState {
 }
 
 /**
- * Maps wheel state onto the shape react-custom-roulette expects.
- * Only https:// image URLs are ever passed through, so nothing
- * insecure can end up rendered on the wheel or the winner banner.
+ * One spinnable entry: the original option (for removing the winner)
+ * plus the shape react-custom-roulette expects. Options with empty
+ * names are ignored, and only https:// image URLs pass through.
  */
-export function toWheelData(state: WheelState) {
-    return state.options.map((option) => ({
-        option: option.name,
-        image: isSecureImageUrl(option.imageUrl)
-            ? { uri: option.imageUrl }
-            : null,
-    }));
+export interface WheelEntry {
+    option: WheelOption;
+    wheel: { option: string; image: { uri: string } | null };
+}
+
+export function wheelEntries(state: WheelState): WheelEntry[] {
+    return state.options
+        .filter((option) => option.name.trim() !== "")
+        .map((option) => ({
+            option,
+            wheel: {
+                option: option.name,
+                image: isSecureImageUrl(option.imageUrl)
+                    ? { uri: option.imageUrl }
+                    : null,
+            },
+        }));
 }
