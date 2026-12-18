@@ -1,114 +1,107 @@
 import React from "react";
 import "./roulette-form.css";
+import {
+    WheelState,
+    MAX_OPTIONS,
+    emptyOption,
+    isSecureImageUrl,
+} from "./state.ts";
 
 interface RouletteFormProps {
-    data: PrizeData[];
-    setData: (newData: PrizeData[]) => void;
-}
-
-export interface PrizeData {
-    id: number;
-    option: string;
-    image: { uri: string } | null;
+    state: WheelState;
+    onChange: (next: WheelState) => void;
 }
 
 export function RouletteForm({
-    data,
-    setData,
+    state,
+    onChange,
 }: RouletteFormProps): JSX.Element {
+    const { title, options } = state;
+
+    const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        onChange({ ...state, title: event.target.value });
+    };
+
+    const handleNameChange = (index: number, name: string) => {
+        onChange({
+            ...state,
+            options: options.map((option, i) =>
+                i === index ? { ...option, name } : option
+            ),
+        });
+    };
+
+    const handleUrlChange = (index: number, imageUrl: string) => {
+        onChange({
+            ...state,
+            options: options.map((option, i) =>
+                i === index ? { ...option, imageUrl } : option
+            ),
+        });
+    };
+
     const handleAddField = () => {
-        const newId = Date.now();
-        setData([...data, { id: newId, option: "", image: null }]);
-    };
-
-    const handleRemoveField = (id) => {
-        console.log(data);
-        const filteredData = data.filter((obj) => {
-            console.log(obj, id);
-            return obj.id !== id;
-        });
-        console.log(filteredData);
-        setData(filteredData);
-    };
-
-    const handleUrlChange = (
-        id: number,
-        event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        const newImageFields = data.map((field) => {
-            if (field.id === id) {
-                return { ...field, image: { uri: event.target.value } };
-            }
-            return field;
-        });
-
-        setData(newImageFields); // Update the parent component's data
-    };
-
-    const handleNameChange = (
-        id: number,
-        event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        const newImageFields = data.map((field) => {
-            if (field.id === id) {
-                return { ...field, option: event.target.value };
-            }
-            return field;
-        });
-
-        setData(newImageFields); // Update the parent component's data
-    };
-
-    const saveToLocal = () => {
-        localStorage.setItem("roulette-data", JSON.stringify(data));
-    };
-
-    const loadLocal = () => {
-        const dataString = localStorage.getItem("roulette-data");
-        if (dataString){
-
-            const parsedData = JSON.parse(dataString);
-            setData(parsedData);
+        if (options.length >= MAX_OPTIONS) {
+            return;
         }
-        else {
-            alert("Nothing Saved")
-        }
+        onChange({ ...state, options: [...options, emptyOption()] });
     };
+
+    const handleRemoveField = (index: number) => {
+        onChange({ ...state, options: options.filter((_, i) => i !== index) });
+    };
+
+    const canAdd = options.length < MAX_OPTIONS;
 
     return (
         <div className={"form"}>
-            {data.map((field, index) => (
-                <div className={"option-section"}>
-                    <div key={`name-${field.id}`} className="name-field">
-                        <label htmlFor={`url-${field.id}`}>
+            <div className={"title-field"}>
+                <label htmlFor="wheel-title">Title:</label>
+                <input
+                    id="wheel-title"
+                    value={title}
+                    onChange={handleTitleChange}
+                />
+            </div>
+            {options.map((option, index) => (
+                <div key={index} className="option-section">
+                    <div className="name-field">
+                        <label htmlFor={`name-${index}`}>
                             Name {index + 1}:
                         </label>
                         <input
-                            id={`name-${field.id}`}
-                            value={field.option}
+                            id={`name-${index}`}
+                            value={option.name}
                             onChange={(event) =>
-                                handleNameChange(field.id, event)
+                                handleNameChange(index, event.target.value)
                             }
                         />
                     </div>
-                    <div key={`url-${field.id}`} className="image-field">
-                        <label htmlFor={`url-${field.id}`}>
+                    <div className="image-field">
+                        <label htmlFor={`url-${index}`}>
                             Image URL {index + 1}:
                         </label>
                         <input
                             type="url"
-                            id={`url-${field.id}`}
-                            value={field?.image?.uri}
+                            id={`url-${index}`}
+                            placeholder="https://…"
+                            value={option.imageUrl}
                             onChange={(event) =>
-                                handleUrlChange(field.id, event)
+                                handleUrlChange(index, event.target.value)
                             }
                         />
+                        {option.imageUrl !== "" &&
+                            !isSecureImageUrl(option.imageUrl) && (
+                                <small className="url-warning">
+                                    Only https:// image URLs are used.
+                                </small>
+                            )}
                     </div>
-                    {data.length > 1 && (
+                    {options.length > 1 && (
                         <button
                             type="button"
                             onClick={() => {
-                                handleRemoveField(field.id);
+                                handleRemoveField(index);
                             }}
                         >
                             Remove Option
@@ -116,17 +109,19 @@ export function RouletteForm({
                     )}
                 </div>
             ))}
-            <button type="button" className={"add"} onClick={handleAddField}>
-                Add Option
+            <button
+                type="button"
+                className={"add"}
+                onClick={handleAddField}
+                disabled={!canAdd}
+                title={
+                    canAdd
+                        ? undefined
+                        : `A wheel can hold at most ${MAX_OPTIONS} options`
+                }
+            >
+                {canAdd ? "Add Option" : `Option limit reached (${MAX_OPTIONS})`}
             </button>
-            <div className={"memory-section"}>
-                <button type="button" className={"add"} onClick={saveToLocal}>
-                    Save current wheel
-                </button>
-                <button type="button" className={"add"} onClick={loadLocal}>
-                    Load Saved wheel
-                </button>
-            </div>
         </div>
     );
 }
