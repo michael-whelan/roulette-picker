@@ -2,10 +2,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import "./App.css";
 import { Wheel } from "react-custom-roulette";
 import { RouletteForm } from "./roulette-form.tsx";
-import { Modal } from "./modal.tsx";
 import ConfettiExplosion from "confetti-explosion-react";
 import { WheelData } from "react-custom-roulette/dist/components/Wheel/types";
-import { WheelState, defaultState, toWheelData } from "./state.ts";
+import {
+    WheelOption,
+    WheelState,
+    defaultState,
+    isSecureImageUrl,
+    wheelEntries,
+} from "./state.ts";
 import {
     StoredGroup,
     deleteGroup,
@@ -29,15 +34,24 @@ function App(): JSX.Element {
     );
 
     const [mustSpin, setMustSpin] = useState<boolean>(false);
-    const [spinClicked, setSpinClicked] = useState<boolean>(false);
 
     const [prizeNumber, setPrizeNumber] = useState<number>(0);
+    const [spinId, setSpinId] = useState<number>(0);
+    const [winner, setWinner] = useState<WheelOption | null>(null);
+    const [removeWinnerNextSpin, setRemoveWinnerNextSpin] =
+        useState<boolean>(false);
 
-    const [showModal, setShowModal] = useState<boolean>(false);
     const [audioPlaying, setAudioPlaying] = useState(false);
     const [isExploding, setIsExploding] = useState(false);
 
-    const wheelData = toWheelData(state);
+    const entries = wheelEntries(state);
+    // react-custom-roulette crashes on an empty data array, so keep one
+    // blank segment on display; spinning is blocked while there are no
+    // real (named) options.
+    const wheelData =
+        entries.length > 0
+            ? entries.map((entry) => entry.wheel)
+            : [{ option: "", image: null }];
 
     // Reopen the last-used group on page load.
     useEffect(() => {
@@ -130,28 +144,39 @@ function App(): JSX.Element {
             Math.random() * wheelData.length
         );
         setPrizeNumber(newPrizeNumber);
+        setWinner(entries[newPrizeNumber].option);
         setMustSpin(true);
-        setSpinClicked(true);
+        setSpinId((id) => id + 1);
         startSong();
     };
 
     useEffect(() => {
-        if (!mustSpin && spinClicked) {
-            const audioWoop = new Audio(
-                require("./content/birthday-party-horn-sound-effect.mp3")
-            );
-            audioSong.volume = 0.5;
-            setTimeout(() => {
-                stopSong();
-            }, 2000);
-            audioWoop.play();
-            setShowModal(true);
-            setIsExploding(true);
-            setTimeout(() => {
-                setIsExploding(false);
-            }, 2000);
+        if (spinId === 0 || mustSpin) {
+            return;
         }
-    }, [mustSpin, prizeNumber, spinClicked, audioSong, startSong, stopSong]);
+        const audioWoop = new Audio(
+            require("./content/birthday-party-horn-sound-effect.mp3")
+        );
+        audioSong.volume = 0.5;
+        setTimeout(() => {
+            stopSong();
+        }, 2000);
+        audioWoop.play();
+        setIsExploding(true);
+        setTimeout(() => {
+            setIsExploding(false);
+        }, 2000);
+        if (removeWinnerNextSpin && winner) {
+            setState((current) => ({
+                ...current,
+                options: current.options.filter(
+                    (option) => option !== winner
+                ),
+            }));
+        }
+        // Runs once per completed spin; spinId changes on every spin click.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [spinId, mustSpin]);
 
     return (
         <div className={"container"}>
@@ -178,6 +203,28 @@ function App(): JSX.Element {
                     <button className="button2" onClick={handleSpinClick}>
                         SPIN
                     </button>
+                    {winner && !mustSpin && (
+                        <div className="winner-banner" data-testid="winner-banner">
+                            <h2>The winner is: {winner.name}</h2>
+                            {isSecureImageUrl(winner.imageUrl) && (
+                                <img
+                                    src={winner.imageUrl}
+                                    alt={winner.name}
+                                    className="winner-image"
+                                />
+                            )}
+                        </div>
+                    )}
+                    <label className="remove-winner-toggle">
+                        <input
+                            type="checkbox"
+                            checked={removeWinnerNextSpin}
+                            onChange={(event) =>
+                                setRemoveWinnerNextSpin(event.target.checked)
+                            }
+                        />
+                        Remove winner from wheel for next spin
+                    </label>
                 </div>
                 <div className={"panel right"}>
                     <h1 className={"form-title"}>Roulette Form</h1>
@@ -194,15 +241,6 @@ function App(): JSX.Element {
                         onDeleteGroup={deleteSelectedGroup}
                     />
                 </div>
-                {showModal && wheelData[prizeNumber] && (
-                    <Modal
-                        name={wheelData[prizeNumber].option}
-                        url={wheelData[prizeNumber].image?.uri}
-                        onClose={() => {
-                            setShowModal(false);
-                        }}
-                    />
-                )}
                 {isExploding && (
                     <div className={"confetti"}>
                         <ConfettiExplosion />
