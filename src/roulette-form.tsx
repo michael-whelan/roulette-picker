@@ -6,15 +6,28 @@ import {
     emptyOption,
     isSecureImageUrl,
 } from "./state.ts";
+import { StoredGroup } from "./storage.ts";
 
 interface RouletteFormProps {
     state: WheelState;
     onChange: (next: WheelState) => void;
+    groups: StoredGroup[];
+    selectedGroupId: string;
+    onSelectGroup: (id: string) => void;
+    onSaveGroup: () => void;
+    onSaveAsNewGroup: () => void;
+    onDeleteGroup: () => void;
 }
 
 export function RouletteForm({
     state,
     onChange,
+    groups,
+    selectedGroupId,
+    onSelectGroup,
+    onSaveGroup,
+    onSaveAsNewGroup,
+    onDeleteGroup,
 }: RouletteFormProps): JSX.Element {
     const { title, options } = state;
 
@@ -122,6 +135,58 @@ export function RouletteForm({
             >
                 {canAdd ? "Add Option" : `Option limit reached (${MAX_OPTIONS})`}
             </button>
+            <div className={"memory-section"}>
+                <label htmlFor="group-select">Saved groups: </label>
+                <select
+                    id="group-select"
+                    value={selectedGroupId}
+                    onChange={(event) => onSelectGroup(event.target.value)}
+                >
+                    <option value="">— Unsaved wheel —</option>
+                    {groups.map((group) => (
+                        <option key={group.id} value={group.id}>
+                            {group.title.trim() !== ""
+                                ? group.title
+                                : "(untitled)"}
+                        </option>
+                    ))}
+                </select>
+                <div className="group-buttons">
+                    <button
+                        type="button"
+                        className={"add"}
+                        onClick={onSaveGroup}
+                        disabled={!selectedGroupId}
+                        title={
+                            selectedGroupId
+                                ? undefined
+                                : "Select a saved group first"
+                        }
+                    >
+                        Save
+                    </button>
+                    <button
+                        type="button"
+                        className={"add"}
+                        onClick={onSaveAsNewGroup}
+                    >
+                        Save as new
+                    </button>
+                    <button
+                        type="button"
+                        className={"add"}
+                        onClick={onDeleteGroup}
+                        disabled={!selectedGroupId}
+                        title={
+                            selectedGroupId
+                                ? undefined
+                                : "Select a saved group first"
+                        }
+                    >
+                        Delete
+                    </button>
+                </div>
+            </div>
         </div>
     );
 }
