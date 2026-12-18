@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import "./App.css";
 import { Wheel } from "react-custom-roulette";
 import { RouletteForm } from "./roulette-form.tsx";
+import { Modal } from "./modal.tsx";
 import ConfettiExplosion from "confetti-explosion-react";
 import { WheelData } from "react-custom-roulette/dist/components/Wheel/types";
 import {
@@ -45,6 +46,7 @@ function App(): JSX.Element {
     const [winner, setWinner] = useState<WheelOption | null>(null);
     const [removeWinnerNextSpin, setRemoveWinnerNextSpin] =
         useState<boolean>(false);
+    const [showModal, setShowModal] = useState<boolean>(false);
 
     const [audioPlaying, setAudioPlaying] = useState(false);
     const [isExploding, setIsExploding] = useState(false);
@@ -202,6 +204,7 @@ function App(): JSX.Element {
             stopSong();
         }, 2000);
         audioWoop.play();
+        setShowModal(true);
         setIsExploding(true);
         setTimeout(() => {
             setIsExploding(false);
@@ -243,28 +246,6 @@ function App(): JSX.Element {
                     <button className="button2" onClick={handleSpinClick}>
                         SPIN
                     </button>
-                    {winner && !mustSpin && (
-                        <div className="winner-banner" data-testid="winner-banner">
-                            <h2>The winner is: {winner.name}</h2>
-                            {isSecureImageUrl(winner.imageUrl) && (
-                                <img
-                                    src={winner.imageUrl}
-                                    alt={winner.name}
-                                    className="winner-image"
-                                />
-                            )}
-                        </div>
-                    )}
-                    <label className="remove-winner-toggle">
-                        <input
-                            type="checkbox"
-                            checked={removeWinnerNextSpin}
-                            onChange={(event) =>
-                                setRemoveWinnerNextSpin(event.target.checked)
-                            }
-                        />
-                        Remove winner from wheel for next spin
-                    </label>
                 </div>
                 <div className={"panel right"}>
                     <h1 className={"form-title"}>Roulette Form</h1>
@@ -283,6 +264,25 @@ function App(): JSX.Element {
                         onImportFile={importGroup}
                     />
                 </div>
+                {showModal && winner && (
+                    <Modal
+                        name={winner.name}
+                        url={
+                            isSecureImageUrl(winner.imageUrl)
+                                ? winner.imageUrl
+                                : undefined
+                        }
+                        removeWinnerNextSpin={removeWinnerNextSpin}
+                        onToggleRemoveWinner={setRemoveWinnerNextSpin}
+                        onSpinAgain={() => {
+                            setShowModal(false);
+                            handleSpinClick();
+                        }}
+                        onClose={() => {
+                            setShowModal(false);
+                        }}
+                    />
+                )}
                 {isExploding && (
                     <div className={"confetti"}>
                         <ConfettiExplosion />
