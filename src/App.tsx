@@ -1,23 +1,25 @@
 import React, { useState, useEffect, useCallback } from "react";
 import "./App.css";
 import { Wheel } from "react-custom-roulette";
-import { PrizeData, RouletteForm } from "./roulette-form.tsx";
+import { RouletteForm } from "./roulette-form.tsx";
 import { Modal } from "./modal.tsx";
 import ConfettiExplosion from "confetti-explosion-react";
 import { WheelData } from "react-custom-roulette/dist/components/Wheel/types";
+import { WheelState, defaultState, toWheelData } from "./state.ts";
 
 function App(): JSX.Element {
+    const [state, setState] = useState<WheelState>(defaultState());
+
     const [mustSpin, setMustSpin] = useState<boolean>(false);
     const [spinClicked, setSpinClicked] = useState<boolean>(false);
 
     const [prizeNumber, setPrizeNumber] = useState<number>(0);
-    const [rouletteData, setRouletteData] = useState<PrizeData[]>([
-        { id: Date.now(), option: "", image: null },
-    ]);
 
     const [showModal, setShowModal] = useState<boolean>(false);
     const [audioPlaying, setAudioPlaying] = useState(false);
     const [isExploding, setIsExploding] = useState(false);
+
+    const wheelData = toWheelData(state);
 
     const [audioSong] = useState(
         new Audio(require("./content/steam-roulette-song.mp3"))
@@ -35,8 +37,11 @@ function App(): JSX.Element {
     }, [audioSong]);
 
     const handleSpinClick = (): void => {
+        if (wheelData.length === 0) {
+            return;
+        }
         const newPrizeNumber: number = Math.floor(
-            Math.random() * rouletteData.length
+            Math.random() * wheelData.length
         );
         setPrizeNumber(newPrizeNumber);
         setMustSpin(true);
@@ -64,13 +69,13 @@ function App(): JSX.Element {
 
     return (
         <div className={"container"}>
-            <h1>Maintainer of the week</h1>
+            <h1>{state.title}</h1>
             <div className={"panel-container"}>
                 <div className={"panel left"}>
                     <Wheel
                         mustStartSpinning={mustSpin}
                         prizeNumber={prizeNumber}
-                        data={rouletteData as WheelData[]}
+                        data={wheelData as WheelData[]}
                         outerBorderColor={"#f2f2f2"}
                         outerBorderWidth={25}
                         innerBorderColor={"#f2f2f2"}
@@ -90,15 +95,12 @@ function App(): JSX.Element {
                 </div>
                 <div className={"panel right"}>
                     <h1 className={"form-title"}>Roulette Form</h1>
-                    <RouletteForm
-                        data={rouletteData}
-                        setData={setRouletteData}
-                    />
+                    <RouletteForm state={state} onChange={setState} />
                 </div>
-                {showModal && (
+                {showModal && wheelData[prizeNumber] && (
                     <Modal
-                        name={rouletteData[prizeNumber].option}
-                        url={rouletteData[prizeNumber].image?.uri}
+                        name={wheelData[prizeNumber].option}
+                        url={wheelData[prizeNumber].image?.uri}
                         onClose={() => {
                             setShowModal(false);
                         }}

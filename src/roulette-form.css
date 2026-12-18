@@ -16,4 +16,12 @@
 
 .memory-section{
     display: block;
+.title-field{
+    margin-bottom: 20px;
+}
+
+.url-warning{
+    color: #b00020;
+}
+
 }
