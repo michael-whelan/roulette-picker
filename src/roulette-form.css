@@ -16,6 +16,16 @@
 
 .memory-section{
     display: block;
+.group-buttons{
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.group-buttons .add{
+    margin-bottom: 0;
+}
+
 .title-field{
     margin-bottom: 20px;
 }

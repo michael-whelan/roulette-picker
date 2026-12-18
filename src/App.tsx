@@ -6,9 +6,27 @@ import { Modal } from "./modal.tsx";
 import ConfettiExplosion from "confetti-explosion-react";
 import { WheelData } from "react-custom-roulette/dist/components/Wheel/types";
 import { WheelState, defaultState, toWheelData } from "./state.ts";
+import {
+    StoredGroup,
+    deleteGroup,
+    findDuplicateGroup,
+    groupHash,
+    groupToState,
+    loadGroups,
+    loadLastGroupId,
+    newGroupId,
+    saveGroup,
+    setLastGroupId,
+} from "./storage.ts";
 
 function App(): JSX.Element {
     const [state, setState] = useState<WheelState>(defaultState());
+    const [groups, setGroups] = useState<Record<string, StoredGroup>>(() =>
+        loadGroups()
+    );
+    const [selectedGroupId, setSelectedGroupId] = useState<string>(
+        () => loadLastGroupId() ?? ""
+    );
 
     const [mustSpin, setMustSpin] = useState<boolean>(false);
     const [spinClicked, setSpinClicked] = useState<boolean>(false);
@@ -20,6 +38,74 @@ function App(): JSX.Element {
     const [isExploding, setIsExploding] = useState(false);
 
     const wheelData = toWheelData(state);
+
+    // Reopen the last-used group on page load.
+    useEffect(() => {
+        const id = loadLastGroupId();
+        if (!id) {
+            return;
+        }
+        const group = loadGroups()[id];
+        if (!group) {
+            return;
+        }
+        setState(groupToState(group));
+        setSelectedGroupId(id);
+    }, []);
+
+    const selectGroup = (id: string): void => {
+        const group = groups[id];
+        if (!group) {
+            return;
+        }
+        setState(groupToState(group));
+        setSelectedGroupId(id);
+        setLastGroupId(id);
+    };
+
+    const saveCurrentGroup = async (): Promise<void> => {
+        if (!selectedGroupId || !groups[selectedGroupId]) {
+            return;
+        }
+        const updated: StoredGroup = {
+            id: selectedGroupId,
+            title: state.title,
+            options: state.options,
+            updatedAt: Date.now(),
+            hash: await groupHash(state),
+        };
+        saveGroup(updated);
+        setGroups(loadGroups());
+    };
+
+    const saveAsNewGroup = async (): Promise<void> => {
+        const hash = await groupHash(state);
+        const duplicate = await findDuplicateGroup(state, groups);
+        if (duplicate) {
+            selectGroup(duplicate.id);
+            return;
+        }
+        const group: StoredGroup = {
+            id: newGroupId(),
+            title: state.title,
+            options: state.options,
+            updatedAt: Date.now(),
+            hash,
+        };
+        saveGroup(group);
+        setGroups(loadGroups());
+        setSelectedGroupId(group.id);
+        setLastGroupId(group.id);
+    };
+
+    const deleteSelectedGroup = (): void => {
+        if (!selectedGroupId) {
+            return;
+        }
+        deleteGroup(selectedGroupId);
+        setGroups(loadGroups());
+        setSelectedGroupId("");
+    };
 
     const [audioSong] = useState(
         new Audio(require("./content/steam-roulette-song.mp3"))
@@ -95,7 +181,18 @@ function App(): JSX.Element {
                 </div>
                 <div className={"panel right"}>
                     <h1 className={"form-title"}>Roulette Form</h1>
-                    <RouletteForm state={state} onChange={setState} />
+                    <RouletteForm
+                        state={state}
+                        onChange={setState}
+                        groups={Object.values(groups).sort(
+                            (a, b) => b.updatedAt - a.updatedAt
+                        )}
+                        selectedGroupId={selectedGroupId}
+                        onSelectGroup={selectGroup}
+                        onSaveGroup={saveCurrentGroup}
+                        onSaveAsNewGroup={saveAsNewGroup}
+                        onDeleteGroup={deleteSelectedGroup}
+                    />
                 </div>
                 {showModal && wheelData[prizeNumber] && (
                     <Modal
