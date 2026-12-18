@@ -23,6 +23,11 @@ import {
     saveGroup,
     setLastGroupId,
 } from "./storage.ts";
+import {
+    GroupParseError,
+    exportFileName,
+    parseGroupJson,
+} from "./io.ts";
 
 function App(): JSX.Element {
     const [state, setState] = useState<WheelState>(defaultState());
@@ -92,24 +97,59 @@ function App(): JSX.Element {
         setGroups(loadGroups());
     };
 
-    const saveAsNewGroup = async (): Promise<void> => {
-        const hash = await groupHash(state);
-        const duplicate = await findDuplicateGroup(state, groups);
+    const addAsNewGroup = async (wheel: WheelState): Promise<void> => {
+        const duplicate = await findDuplicateGroup(wheel, groups);
         if (duplicate) {
             selectGroup(duplicate.id);
             return;
         }
         const group: StoredGroup = {
             id: newGroupId(),
-            title: state.title,
-            options: state.options,
+            title: wheel.title,
+            options: wheel.options,
             updatedAt: Date.now(),
-            hash,
+            hash: await groupHash(wheel),
         };
         saveGroup(group);
         setGroups(loadGroups());
         setSelectedGroupId(group.id);
         setLastGroupId(group.id);
+    };
+
+    const saveAsNewGroup = (): void => {
+        void addAsNewGroup(state);
+    };
+
+    const exportGroup = (): void => {
+        const blob = new Blob(
+            [JSON.stringify({ title: state.title, options: state.options }, null, 2)],
+            { type: "application/json" }
+        );
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = exportFileName(state.title);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const importGroup = (file: File): void => {
+        void file.text().then(async (text) => {
+            let imported: WheelState;
+            try {
+                imported = parseGroupJson(text);
+            } catch (error) {
+                alert(
+                    error instanceof GroupParseError
+                        ? error.message
+                        : "Could not import that file."
+                );
+                return;
+            }
+            await addAsNewGroup(imported);
+        });
     };
 
     const deleteSelectedGroup = (): void => {
@@ -239,6 +279,8 @@ function App(): JSX.Element {
                         onSaveGroup={saveCurrentGroup}
                         onSaveAsNewGroup={saveAsNewGroup}
                         onDeleteGroup={deleteSelectedGroup}
+                        onExportGroup={exportGroup}
+                        onImportFile={importGroup}
                     />
                 </div>
                 {isExploding && (

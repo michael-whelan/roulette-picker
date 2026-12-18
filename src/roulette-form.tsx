@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import "./roulette-form.css";
 import {
     WheelState,
@@ -17,6 +17,8 @@ interface RouletteFormProps {
     onSaveGroup: () => void;
     onSaveAsNewGroup: () => void;
     onDeleteGroup: () => void;
+    onExportGroup: () => void;
+    onImportFile: (file: File) => void;
 }
 
 export function RouletteForm({
@@ -28,8 +30,22 @@ export function RouletteForm({
     onSaveGroup,
     onSaveAsNewGroup,
     onDeleteGroup,
+    onExportGroup,
+    onImportFile,
 }: RouletteFormProps): JSX.Element {
     const { title, options } = state;
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleImportChange = async (
+        event: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            onImportFile(file);
+        }
+        // Reset so selecting the same file again still fires onChange.
+        event.target.value = "";
+    };
 
     const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         onChange({ ...state, title: event.target.value });
@@ -185,6 +201,25 @@ export function RouletteForm({
                     >
                         Delete
                     </button>
+                </div>
+                <div className="group-buttons">
+                    <button type="button" className={"add"} onClick={onExportGroup}>
+                        Export
+                    </button>
+                    <button
+                        type="button"
+                        className={"add"}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        Import
+                    </button>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        style={{ display: "none" }}
+                        onChange={handleImportChange}
+                    />
                 </div>
             </div>
         </div>
